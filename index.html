@@ -1,0 +1,1251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Meditation</title>
+<meta name="description" content="A few quiet minutes to breathe. Simple meditation timer with breathing visualization, haptics, zen music and real nature sounds.">
+<meta property="og:title" content="Meditation">
+<meta property="og:description" content="A few quiet minutes to breathe.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://meditation.vercel.app/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Meditation">
+<meta name="twitter:description" content="A few quiet minutes to breathe.">
+<meta name="twitter:image" content="https://meditation.vercel.app/og-image.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0b1530; --navy2:#12204a; --panel:#16265c; --ink:#f4f7ff; --muted:#a9bce8;
+    --teal:#2dd4bf; --teal2:#38bdf8; --gold:#fbbf24; --pink:#fb7185;
+    --line:rgba(169,188,232,.22);
+    --bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0; min-height:100%}
+  body{
+    font-family:Nunito,system-ui,sans-serif; color:var(--ink);
+    background:
+      radial-gradient(560px 420px at 50% 18%, rgba(45,212,191,.20), transparent 65%),
+      radial-gradient(700px 520px at 85% 100%, rgba(56,189,248,.14), transparent 65%),
+      linear-gradient(180deg,#0d1a3d, var(--navy) 55%, #081026);
+    min-height:100dvh; padding-bottom:var(--bottom);
+    overflow-x:hidden;
+  }
+  button{font-family:inherit; cursor:pointer; border:0; color:inherit; min-height:44px}
+  button:focus-visible, input:focus-visible{outline:3px solid var(--gold); outline-offset:3px}
+  .app{position:relative; max-width:560px; margin:0 auto; padding:18px 20px calc(28px + var(--bottom)); min-height:100dvh; display:flex; flex-direction:column}
+  .topbar{position:absolute; top:18px; left:20px; z-index:5; display:flex; justify-content:flex-start; align-items:center; min-height:48px}
+  .icon-btn{
+    width:48px; height:48px; border-radius:16px; display:grid; place-items:center;
+    background:rgba(22,38,92,.72); border:1px solid var(--line);
+    box-shadow:0 4px 0 rgba(0,0,0,.28);
+  }
+  .icon-btn:active{transform:translateY(2px); box-shadow:0 2px 0 rgba(0,0,0,.28)}
+  .icon-btn svg{width:24px;height:24px}
+  .screen{display:none; flex:1; flex-direction:column}
+  .screen.active{display:flex}
+
+  /* ---------- Home: number dead center + Start only ---------- */
+  #home{text-align:center}
+  #home.active{display:grid; grid-template-rows:1fr auto 1fr; align-items:center}
+  .home-head{align-self:end; display:flex; flex-direction:column; align-items:center; padding-bottom:26px}
+  .logo{width:62px; height:62px; filter:drop-shadow(0 8px 18px rgba(45,212,191,.28))}
+  .home-head h1{font-family:Fredoka,sans-serif; font-weight:600; font-size:27px; letter-spacing:.01em;
+    color:#e6fffa; margin:12px 0 0}
+  .home-head p{color:var(--muted); font-weight:700; font-size:15px; margin:5px 0 0}
+  .stepper{display:grid; grid-template-columns:64px 1fr 64px; align-items:center;
+    width:min(100%,480px); margin:0 auto}
+  .step-btn{width:64px;height:64px;border-radius:50%;font-size:34px;font-weight:900;line-height:1;
+    background:var(--panel); border:1px solid var(--line); box-shadow:0 4px 0 rgba(0,0,0,.3)}
+  .step-btn:active{transform:translateY(2px); box-shadow:0 2px 0 rgba(0,0,0,.3)}
+  .minutes{display:flex; flex-direction:column; align-items:center}
+  .minutes input{
+    width:2.1ch; padding:0; margin:0; border:0; background:transparent; text-align:center;
+    font-family:Fredoka,sans-serif; font-weight:700; font-size:clamp(120px,38vw,180px); line-height:1;
+    color:#eafffa; caret-color:var(--teal); border-bottom:3px dotted rgba(45,212,191,.45);
+    -moz-appearance:textfield; appearance:textfield;
+  }
+  .minutes input:focus{outline:none; border-bottom-color:var(--teal)}
+  .minutes input::-webkit-outer-spin-button,
+  .minutes input::-webkit-inner-spin-button{-webkit-appearance:none; margin:0}
+  .minutes .unit{font-family:Fredoka,sans-serif; font-size:22px; color:var(--teal); font-weight:600; margin-top:10px}
+  .start-wrap{align-self:start; display:flex; flex-direction:column; align-items:center; gap:14px; padding-top:28px}
+  .pace-label{color:var(--muted); font-weight:800; font-size:14px; margin:0}
+  .pace-label strong{color:#8ff5e2}
+  input[type=range]{width:100%; height:44px; accent-color:var(--teal); cursor:pointer; margin:0}
+  .start-btn{
+    align-self:center; width:min(100%,340px); padding:20px 32px; border-radius:999px;
+    font-family:Fredoka,sans-serif; font-size:28px; font-weight:700; letter-spacing:.02em; color:#06302b;
+    background:linear-gradient(180deg,#7ef0dc,var(--teal) 55%,#14b8a6);
+    box-shadow:0 7px 0 #0f766e, 0 18px 36px rgba(45,212,191,.28);
+    display:flex; align-items:center; justify-content:center; gap:12px;
+  }
+  .start-btn:active{transform:translateY(4px); box-shadow:0 3px 0 #0f766e, 0 10px 22px rgba(45,212,191,.28)}
+  .start-btn svg{width:26px;height:26px}
+
+  /* ---------- Session ---------- */
+  #session{align-items:center; justify-content:center; text-align:center; gap:6px}
+  .stage{position:relative; width:min(78vw,380px); aspect-ratio:1; display:grid; place-items:center; margin:6px 0}
+  .ring{position:absolute; inset:0; transform:rotate(-90deg)}
+  .ring circle{fill:none; stroke-width:5; stroke-linecap:round}
+  .ring .track{stroke:rgba(169,188,232,.18)}
+  .ring .prog{stroke:var(--teal); transition:stroke-dashoffset .3s linear}
+  .breath{
+    width:58%; aspect-ratio:1; border-radius:50%;
+    background:radial-gradient(circle at 38% 32%, #a7f3ea, var(--teal) 52%, #0e7490 115%);
+    box-shadow:0 0 70px rgba(45,212,191,.45), inset 0 -18px 34px rgba(8,47,73,.35);
+    will-change:transform;
+  }
+  .breath-halo{position:absolute; width:58%; aspect-ratio:1; border-radius:50%;
+    border:2px solid rgba(94,234,212,.35); will-change:transform,opacity}
+  .phase{font-family:Fredoka,sans-serif; font-size:clamp(28px,7vw,36px); font-weight:600; min-height:44px; margin:8px 0 0}
+  .countdown{font-family:Fredoka,sans-serif; font-weight:600; font-size:clamp(40px,11vw,54px); line-height:1.1;
+    font-variant-numeric:tabular-nums; color:#dffcf5}
+  .session-pace{color:var(--muted); font-weight:800; font-size:14px; margin:2px 0 0}
+  .session-pace strong{color:#8ff5e2}
+  .session-controls{display:flex; gap:14px; margin-top:26px; flex-wrap:wrap; justify-content:center}
+  .ctl{padding:14px 30px; border-radius:999px; font-weight:900; font-size:18px; min-height:56px;
+    display:flex; align-items:center; gap:10px}
+  .ctl svg{width:20px;height:20px}
+  .ctl.primary{color:#06302b; background:linear-gradient(180deg,#7ef0dc,var(--teal)); box-shadow:0 5px 0 #0f766e}
+  .ctl.ghost{background:rgba(22,38,92,.72); border:1px solid var(--line); color:var(--muted); box-shadow:0 5px 0 rgba(0,0,0,.28)}
+  .ctl:active{transform:translateY(3px); box-shadow:0 2px 0 rgba(0,0,0,.28)}
+
+  /* ---------- Done ---------- */
+  #done{justify-content:center; text-align:center; align-items:center; gap:4px; padding-bottom:6vh}
+  #done h2{font-family:Fredoka,sans-serif; font-size:clamp(32px,8vw,44px); margin:10px 0 4px; font-weight:600}
+  #done p{color:var(--muted); font-weight:800; font-size:18px; margin:0 0 34px}
+  .done-btns{display:flex; flex-direction:column; gap:14px; width:min(100%,320px)}
+
+  /* ---------- Drawer ---------- */
+  .scrim{position:fixed; inset:0; background:rgba(4,8,24,.62); opacity:0; pointer-events:none; transition:opacity .25s; z-index:40}
+  .scrim.open{opacity:1; pointer-events:auto}
+  .drawer{
+    position:fixed; top:0; left:0; height:100dvh; width:min(86vw,340px); z-index:50;
+    background:linear-gradient(180deg,#14245a,#0d1a3d); border-right:1px solid var(--line);
+    transform:translateX(-105%); transition:transform .28s ease;
+    padding:20px 22px calc(24px + var(--bottom)); overflow-y:auto;
+    box-shadow:18px 0 44px rgba(0,0,0,.4);
+  }
+  .drawer.open{transform:none}
+  .drawer-head{display:flex; align-items:center; justify-content:space-between;
+    position:sticky; top:-20px; z-index:2; padding:20px 0 10px; margin:-20px 0 2px;
+    background:linear-gradient(180deg,#14245a 78%,rgba(20,36,90,0))}
+  .stats{display:grid; grid-template-columns:1fr 1fr 1fr; gap:9px}
+  .stat{background:rgba(45,212,191,.10); border:1px solid rgba(45,212,191,.30);
+    border-radius:18px; padding:13px 6px 11px; text-align:center}
+  .stat .n{font-family:Fredoka,sans-serif; font-size:34px; font-weight:700; line-height:1; color:#8ff5e2}
+  .stat .lbl{display:block; font-weight:900; font-size:12.5px; color:var(--muted); margin-top:5px; line-height:1.25}
+  .today-line{display:flex; align-items:center; gap:9px; font-weight:900; font-size:15.5px; margin:16px 2px 0}
+  .today-dot{width:13px; height:13px; border-radius:50%; flex:none;
+    border:2px solid rgba(94,234,212,.55); background:transparent}
+  .today-line.done .today-dot{background:var(--teal); border-color:var(--teal);
+    box-shadow:0 0 12px rgba(45,212,191,.65)}
+  .week{display:flex; justify-content:space-between; margin:14px 2px 2px; padding:0; list-style:none}
+  .week li{display:flex; flex-direction:column; align-items:center; gap:6px; width:34px}
+  .week .d{width:22px; height:22px; border-radius:50%; border:2px solid rgba(169,188,232,.35)}
+  .week li.done .d{background:var(--teal); border-color:var(--teal)}
+  .week li.today .d{box-shadow:0 0 0 3px rgba(251,191,36,.55)}
+  .week .w{font-size:12px; font-weight:900; color:var(--muted)}
+  .week li.today .w{color:var(--gold)}
+  .drawer h2{font-family:Fredoka,sans-serif; font-weight:600; font-size:26px; margin:0}
+  .drawer h3{font-family:Fredoka,sans-serif; font-weight:600; font-size:17px; color:var(--teal);
+    margin:28px 0 12px; letter-spacing:.04em; text-transform:uppercase}
+  .last{color:var(--muted); font-weight:800; margin:14px 2px 0; font-size:15px}
+  .history{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px}
+  .history li{display:flex; justify-content:space-between; gap:10px; background:rgba(22,38,92,.6);
+    border:1px solid var(--line); border-radius:14px; padding:11px 14px; font-weight:800; font-size:15px}
+  .history .when{color:var(--muted)}
+  .history .tag{color:var(--gold)}
+  .empty{color:var(--muted); font-weight:700; font-size:15px; margin:0}
+  .set-row{display:flex; align-items:center; justify-content:space-between; gap:14px; padding:10px 0; font-weight:900; font-size:16px}
+  .set-row input[type=range]{width:150px}
+  .pace{display:flex; flex-direction:column; gap:9px}
+  .pace button{text-align:left; padding:13px 16px; border-radius:16px; font-weight:900; font-size:16px;
+    background:rgba(22,38,92,.6); border:2px solid var(--line); color:var(--muted)}
+  .pace button small{display:block; font-weight:700; font-size:13px; margin-top:2px}
+  .pace button[aria-pressed="true"]{border-color:var(--teal); color:var(--ink); background:rgba(45,212,191,.13)}
+  .sound-status{color:var(--muted); font-weight:700; font-size:14px; margin:10px 2px 2px; min-height:20px}
+  .credits{color:var(--muted); font-weight:700; font-size:13px; line-height:1.55; margin:12px 2px 0}
+  .credits a{color:#8ff5e2; text-decoration:underline; text-underline-offset:2px}
+  .haptic-preview{display:grid; grid-template-columns:1fr 1fr 1fr; gap:9px; margin:4px 0 8px}
+  .haptic-preview button{padding:13px 6px; border-radius:16px; font-weight:900; font-size:15px;
+    background:rgba(22,38,92,.6); border:2px solid var(--line); color:var(--ink);
+    box-shadow:0 3px 0 rgba(0,0,0,.28)}
+  .haptic-preview button:active{transform:translateY(2px); box-shadow:0 1px 0 rgba(0,0,0,.28)}
+  .hint-line{color:var(--muted); font-weight:700; font-size:13px; line-height:1.5; margin:0 2px}
+  .custom-editor{margin-top:10px; background:rgba(45,212,191,.08);
+    border:1px solid rgba(45,212,191,.30); border-radius:18px; padding:6px 14px}
+  .custom-editor[hidden]{display:none}
+  .custom-row{display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:6px 0; font-weight:900; font-size:15px}
+  .custom-row + .custom-row{border-top:1px solid var(--line)}
+  .stepper-mini{display:flex; align-items:center; gap:8px; flex:none}
+  .mini-step{width:44px; height:44px; border-radius:50%; font-size:22px; font-weight:900; line-height:1;
+    background:var(--panel); border:1px solid var(--line); box-shadow:0 3px 0 rgba(0,0,0,.3);
+    display:grid; place-items:center}
+  .mini-step:active{transform:translateY(2px); box-shadow:0 1px 0 rgba(0,0,0,.3)}
+  .mini-step:disabled{opacity:.32; box-shadow:none}
+  .custom-val{min-width:46px; text-align:center; font-family:Fredoka,sans-serif; font-weight:600;
+    font-size:19px; color:#8ff5e2; font-variant-numeric:tabular-nums}
+  .set-row small{display:block; color:var(--muted); font-size:13px; font-weight:700; margin-top:2px}
+  .switch{position:relative; width:58px; height:34px; border-radius:999px; background:#26356e; flex:none; min-height:34px; transition:background .2s}
+  .switch::after{content:""; position:absolute; top:4px; left:4px; width:26px; height:26px; border-radius:50%;
+    background:#dbe7ff; transition:transform .2s}
+  .switch[aria-checked="true"]{background:var(--teal)}
+  .switch[aria-checked="true"]::after{transform:translateX(24px); background:#07332e}
+  .howto{color:var(--muted); font-weight:700; font-size:15px; line-height:1.55; margin:0}
+  .confetti{position:fixed; inset:0; pointer-events:none; z-index:60; overflow:hidden}
+  .confetti i{position:absolute; top:-14px; width:9px; height:14px; border-radius:3px; animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(108dvh) rotate(640deg); opacity:.15}}
+  @media (prefers-reduced-motion: reduce){
+    .drawer,.scrim{transition:none}
+    .confetti{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <button class="icon-btn" id="menuBtn" aria-label="Open menu" aria-haspopup="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+    </button>
+  </div>
+
+  <!-- HOME -->
+  <main class="screen active" id="home">
+    <div class="home-head">
+      <svg class="logo" viewBox="0 0 96 96" role="img" aria-label="Meditation logo">
+        <defs>
+          <linearGradient id="glassGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#a7f3ea" stop-opacity=".9"/>
+            <stop offset=".55" stop-color="#2dd4bf" stop-opacity=".5"/>
+            <stop offset="1" stop-color="#38bdf8" stop-opacity=".45"/>
+          </linearGradient>
+        </defs>
+        <circle cx="48" cy="48" r="40" fill="url(#glassGrad)" fill-opacity=".30"
+                stroke="rgba(167,243,234,.75)" stroke-width="2"/>
+        <circle cx="48" cy="48" r="33" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1.5"/>
+        <ellipse cx="34" cy="29" rx="16" ry="8" fill="#ffffff" opacity=".26" transform="rotate(-28 34 29)"/>
+        <path d="M30 42c10 2 16 8 17 18-9-1-16-7-17-18z" fill="#5eead4" opacity=".8"/>
+        <path d="M66 42c-10 2-16 8-17 18 9-1 16-7 17-18z" fill="#5eead4" opacity=".8"/>
+        <path d="M48 29c7 10 7 22 0 31-7-9-7-21 0-31z" fill="#ccfbf1" opacity=".95"/>
+        <path d="M28 66q10-5 20 0t20 0" fill="none" stroke="#a7f3ea" stroke-width="3" stroke-linecap="round" opacity=".9"/>
+        <path d="M35 73q6.5-4 13 0t13 0" fill="none" stroke="#a7f3ea" stroke-width="2.5" stroke-linecap="round" opacity=".5"/>
+      </svg>
+      <h1>Meditation</h1>
+      <p>A few quiet minutes to breathe.</p>
+    </div>
+    <div class="stepper">
+      <button class="step-btn" id="minusBtn" aria-label="One minute less">−</button>
+      <div class="minutes">
+        <input id="minInput" type="number" inputmode="numeric" min="1" max="60" step="1" value="5"
+               aria-label="Minutes, 1 to 60. Tap to type.">
+        <span class="unit">min</span>
+      </div>
+      <button class="step-btn" id="plusBtn" aria-label="One minute more">+</button>
+    </div>
+    <div class="start-wrap">
+      <button class="start-btn" id="startBtn">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>
+        Start
+      </button>
+      <p class="pace-label" id="paceLabel"></p>
+    </div>
+  </main>
+
+  <!-- SESSION -->
+  <main class="screen" id="session">
+    <div class="stage">
+      <svg class="ring" viewBox="0 0 200 200" aria-hidden="true">
+        <circle class="track" cx="100" cy="100" r="94"></circle>
+        <circle class="prog" id="ringProg" cx="100" cy="100" r="94"></circle>
+      </svg>
+      <div class="breath-halo" id="halo"></div>
+      <div class="breath" id="breath"></div>
+    </div>
+    <p class="phase" id="phase">Breathe in</p>
+    <div class="countdown" id="countdown" role="timer" aria-label="Time remaining">5:00</div>
+    <p class="session-pace" id="sessionPace"></p>
+    <div class="session-controls">
+      <button class="ctl primary" id="pauseBtn">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" id="pauseIcon"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+        <span id="pauseLbl">Pause</span>
+      </button>
+      <button class="ctl ghost" id="endBtn">End</button>
+    </div>
+  </main>
+
+  <!-- DONE -->
+  <main class="screen" id="done">
+    <h2 id="doneTitle">Well done</h2>
+    <p id="doneText">5 minutes of calm.</p>
+    <div class="done-btns">
+      <button class="start-btn" id="againBtn" style="width:100%">Meditate again</button>
+      <button class="ctl ghost" id="homeBtn" style="justify-content:center">Done</button>
+    </div>
+  </main>
+</div>
+
+<!-- DRAWER -->
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Menu" aria-hidden="true">
+  <div class="drawer-head">
+    <h2>Menu</h2>
+    <button class="icon-btn" id="closeDrawer" aria-label="Close menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+
+  <h3>Streak</h3>
+  <div class="stats">
+    <div class="stat"><span class="n" id="streakNum">0</span><span class="lbl">Day streak</span></div>
+    <div class="stat"><span class="n" id="bestNum">0</span><span class="lbl">Best streak</span></div>
+    <div class="stat"><span class="n" id="returnsNum">0</span><span class="lbl">Returns</span></div>
+  </div>
+  <p class="today-line" id="todayLine"><span class="today-dot" aria-hidden="true"></span><span id="todayText">Today is open — a minute counts.</span></p>
+  <ul class="week" id="weekDots" aria-label="Last seven days"></ul>
+  <p class="last" id="lastSession">No session yet — your first sit is waiting.</p>
+  <ul class="history" id="history"></ul>
+  <p class="empty" id="historyEmpty">Nothing here yet.</p>
+
+  <h3>Breathing pace</h3>
+  <div class="pace" id="paceGroup"></div>
+  <div class="custom-editor" id="customEditor" hidden>
+    <div class="custom-row"><span>Breathe in</span>
+      <span class="stepper-mini">
+        <button class="mini-step" data-key="in" data-dir="-1" aria-label="Breathe in, one second less">−</button>
+        <span class="custom-val" id="cv-in">4s</span>
+        <button class="mini-step" data-key="in" data-dir="1" aria-label="Breathe in, one second more">+</button>
+      </span>
+    </div>
+    <div class="custom-row"><span>Hold after in</span>
+      <span class="stepper-mini">
+        <button class="mini-step" data-key="holdIn" data-dir="-1" aria-label="Hold after in, one second less">−</button>
+        <span class="custom-val" id="cv-holdIn">0s</span>
+        <button class="mini-step" data-key="holdIn" data-dir="1" aria-label="Hold after in, one second more">+</button>
+      </span>
+    </div>
+    <div class="custom-row"><span>Breathe out</span>
+      <span class="stepper-mini">
+        <button class="mini-step" data-key="out" data-dir="-1" aria-label="Breathe out, one second less">−</button>
+        <span class="custom-val" id="cv-out">6s</span>
+        <button class="mini-step" data-key="out" data-dir="1" aria-label="Breathe out, one second more">+</button>
+      </span>
+    </div>
+    <div class="custom-row"><span>Hold after out</span>
+      <span class="stepper-mini">
+        <button class="mini-step" data-key="holdOut" data-dir="-1" aria-label="Hold after out, one second less">−</button>
+        <span class="custom-val" id="cv-holdOut">0s</span>
+        <button class="mini-step" data-key="holdOut" data-dir="1" aria-label="Hold after out, one second more">+</button>
+      </span>
+    </div>
+  </div>
+
+  <h3>Sound</h3>
+  <div class="pace" id="soundGroup"></div>
+  <p class="sound-status" id="soundStatus">Tap a sound to preview it here.</p>
+  <div class="set-row"><span>Sound<small>On / off for music, nature and bells</small></span>
+    <button class="switch" id="soundSwitch" role="switch" aria-checked="true" aria-label="Sound on or off"></button>
+  </div>
+  <div class="set-row"><span>Volume</span>
+    <input type="range" id="volSlider" min="0" max="100" value="70" aria-label="Volume">
+  </div>
+  <div class="set-row"><span>Zen pad under nature<small>Soft warm pads beneath beach, stream or rain</small></span>
+    <button class="switch" id="padSwitch" role="switch" aria-checked="false" aria-label="Zen pad under nature sounds on or off"></button>
+  </div>
+
+  <h3>Vibration</h3>
+  <div class="set-row"><span>Breath vibration<small>Feel the breath with your eyes closed</small></span>
+    <button class="switch" id="hapticSwitch" role="switch" aria-checked="true" aria-label="Breath vibration on or off"></button>
+  </div>
+  <div class="haptic-preview" role="group" aria-label="Preview breath vibration patterns">
+    <button type="button" data-haptic="Breathe in">Inhale</button>
+    <button type="button" data-haptic="Hold">Hold</button>
+    <button type="button" data-haptic="Breathe out">Release</button>
+  </div>
+  <p class="hint-line">Tap to feel each pattern: breathe in and out tick four times a second, hold ticks once a second — so a hold feels a quarter of the pace. Vibration works on Android — iPhone web apps can't vibrate.</p>
+
+  <h3>How it works</h3>
+  <p class="howto">Choose your minutes and press Start. Follow the circle and the words together — it grows while it says Breathe in, rests still on Hold, and softens while it says Breathe out. A bell opens and closes each session, with your chosen sound in between: generated zen pads and bells, a real beach, stream or rain recording, or silence. All sounds play at the same matched volume, so switching never jumps. Ending early after a minute still counts, and any counted session marks today on your streak. Under Breathing pace, Custom lets you set each part — in, hold, out, hold — from 0 to 12 seconds. Breath vibration ticks with the breath: four times a second while you breathe in or out, once a second on a hold, so you can follow with your eyes closed.</p>
+
+  <h3>Credits</h3>
+  <p class="credits">Real recordings via Wikimedia Commons:
+    <a href="https://commons.wikimedia.org/wiki/File:Beach_sounds_South_Carolina.ogg" target="_blank" rel="noopener">“Beach sounds South Carolina” by Anthropic42</a> (public domain) ·
+    <a href="https://commons.wikimedia.org/wiki/File:Swale.ogg" target="_blank" rel="noopener">“Swale” by Ksd5 / Siddharth Patil</a> (CC0) ·
+    <a href="https://commons.wikimedia.org/wiki/File:Rain_(1).ogg" target="_blank" rel="noopener">“Rain” by ezwa</a> (public domain).
+    Zen music is generated in the app.</p>
+</aside>
+
+<div class="confetti" id="confetti" aria-hidden="true"></div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* ---------------- State ----------------
+     Streak/history persist in localStorage where the browser allows it
+     (the published web version); where storage is unavailable or blocked
+     (in-app webview, private mode) everything still works in memory for
+     the visit. Settings stay per-visit. */
+  var minutes = 5;
+  var store = { returns:0, days:[], history:[] }; // days: local "YYYY-MM-DD", history: {mins, when, partly, date}
+  var STORE_KEY = "meditation.v1";
+  function dayKey(d){
+    d = d || new Date();
+    return d.getFullYear() + "-" + ("0"+(d.getMonth()+1)).slice(-2) + "-" + ("0"+d.getDate()).slice(-2);
+  }
+  function dayNum(key){ // whole days since epoch, timezone-proof
+    var p = key.split("-");
+    return Math.round(Date.UTC(+p[0], +p[1]-1, +p[2]) / 86400000);
+  }
+  function loadStore(){
+    try{
+      var raw = window.localStorage && window.localStorage.getItem(STORE_KEY);
+      if(!raw) return;
+      var data = JSON.parse(raw);
+      if(!data || typeof data !== "object") return;
+      if(typeof data.returns === "number" && data.returns >= 0) store.returns = Math.floor(data.returns);
+      if(Array.isArray(data.days))
+        store.days = data.days.filter(function(k){ return typeof k === "string" && /^\d{4}-\d{2}-\d{2}$/.test(k); });
+      if(Array.isArray(data.history))
+        store.history = data.history.filter(function(h){ return h && typeof h.mins === "number"; }).slice(-30);
+    }catch(e){ /* storage blocked: in-memory only */ }
+  }
+  function saveStore(){
+    try{
+      if(window.localStorage) window.localStorage.setItem(STORE_KEY, JSON.stringify(store));
+    }catch(e){ /* storage blocked/full: keep going in memory */ }
+  }
+  function streakStats(){
+    var set = {};
+    store.days.forEach(function(k){ set[dayNum(k)] = true; });
+    var today = dayNum(dayKey());
+    // Current run ends today, or yesterday if today is still open —
+    // the streak is alive until the day actually passes.
+    var end = set[today] ? today : (set[today-1] ? today-1 : null);
+    var current = 0;
+    if(end !== null){ var d = end; while(set[d]){ current++; d--; } }
+    var best = 0, run = 0, prev = null;
+    Object.keys(set).map(Number).sort(function(a,b){ return a-b; }).forEach(function(n){
+      run = (prev !== null && n === prev+1) ? run+1 : 1;
+      if(run > best) best = run;
+      prev = n;
+    });
+    return { current:current, best:best, todayDone:!!set[today] };
+  }
+  loadStore();
+  var soundOn = true;
+  var volume = 0.7;
+  var PACES = [
+    {id:"gentle",  name:"Gentle",   desc:"In 4 · Out 6",        phases:[["Breathe in",4],["Breathe out",6]]},
+    {id:"balanced",name:"Balanced", desc:"In 4 · Out 4",        phases:[["Breathe in",4],["Breathe out",4]]},
+    {id:"box",     name:"Box",      desc:"In 4 · Hold 4 · Out 4 · Hold 4",
+     phases:[["Breathe in",4],["Hold",4],["Breathe out",4],["Hold",4]]},
+    {id:"slow",    name:"Slow",     desc:"In 5 · Out 5",        phases:[["Breathe in",5],["Breathe out",5]]}
+  ];
+  var pace = {id:PACES[0].id, name:PACES[0].name, desc:PACES[0].desc,
+              phases:PACES[0].phases.map(function(ph){ return [ph[0], ph[1]]; })};
+  var custom = {in:4, holdIn:0, out:6, holdOut:0}; // seconds each, 0-12
+  var customTouched = false;
+  var hapticsOn = true;
+  var soundMode = "zen";      // zen | beach | stream | rain | silence
+  var padUnderNature = false;
+
+  function customPhases(){
+    return [["Breathe in",custom.in],["Hold",custom.holdIn],
+            ["Breathe out",custom.out],["Hold",custom.holdOut]];
+  }
+  function customDesc(){
+    return "In " + custom.in + "s · Hold " + custom.holdIn + "s · Out " +
+           custom.out + "s · Hold " + custom.holdOut + "s";
+  }
+  /* Breath haptics tick on the phase clock, so the phase is readable
+     with eyes closed by pace alone:
+       Breathe in / Breathe out — 4 ticks per second (every 250ms)
+       Hold                     — 1 tick per second (every 1000ms)
+     Ticks land on whole/third seconds from the phase start — the same
+     clock that sizes the ball and sets the phase text — and the last
+     tick falls before the phase ends, so the next phase's first tick
+     marks the turn. Tick length hints direction (inhale ticks grow,
+     release ticks shrink); the Vibration API has no amplitude control,
+     and iOS Safari does not support it at all. */
+  /* startK is how far through the phase the shared breath clock already
+     is (0 at a phase transition, >0 when resuming mid-phase), so ticks
+     stay on the phase's own second marks after a resume. */
+  function hapticPattern(name, durSec, startK){
+    var durMs = Math.max(300, Math.round((durSec || 4) * 1000));
+    var startMs = Math.round(durMs * Math.max(0, Math.min(1, startK || 0)));
+    var interval = name === "Hold" ? 1000 : 250; // 1/sec hold, 4/sec in/out
+    var ticks = [];
+    for(var t = 0; t < durMs; t += interval){
+      // Keep a tick the clock has only just passed (a frame or two late
+      // at a phase turn) so the turn itself always ticks.
+      if(t >= startMs - 120) ticks.push(Math.round(t));
+    }
+    if(!ticks.length) return [20];
+    var pattern = [], cursor = startMs;
+    ticks.forEach(function(tickAt){
+      var offset = Math.max(0, tickAt - cursor);
+      var k = tickAt / durMs; // 0..1 through the phase, same k that sizes the ball
+      var pulse = name === "Hold" ? 30
+        : name === "Breathe in" ? Math.round(18 + 20 * k)
+        : Math.round(38 - 20 * k);
+      pulse = Math.min(pulse, Math.max(10, durMs - Math.max(tickAt, cursor)));
+      if(pattern.length === 0 && offset > 0) pattern.push(0, offset);
+      else if(offset > 0) pattern.push(offset);
+      pattern.push(pulse);
+      cursor = Math.max(tickAt, cursor) + pulse;
+    });
+    return pattern;
+  }
+  function vibratePattern(name, durSec, startK){
+    if(!navigator.vibrate) return; // unsupported (iPhone): silent
+    try{ navigator.vibrate(hapticPattern(name, durSec, startK)); }catch(e){}
+  }
+  function vibratePhase(name, durSec, startK){
+    if(!hapticsOn) return;
+    vibratePattern(name, durSec, startK);
+  }
+  function cancelVibration(){
+    if(!navigator.vibrate) return;
+    try{ navigator.vibrate(0); }catch(e){}
+  }
+
+  /* ---------------- Home controls ---------------- */
+  var minInput = $("minInput");
+  function setMinutes(m){
+    minutes = Math.max(1, Math.min(60, Math.round(m)));
+    minInput.value = minutes;
+  }
+  function commitInput(){
+    var v = parseInt(minInput.value, 10);
+    setMinutes(isNaN(v) ? minutes : v); // empty/invalid restores, otherwise clamps 1-60
+  }
+  minInput.addEventListener("focus", function(){ minInput.select(); });
+  minInput.addEventListener("input", function(){
+    var v = parseInt(minInput.value, 10);
+    if(!isNaN(v) && v >= 1 && v <= 60) minutes = v; // live, without rewriting while typing
+  });
+  minInput.addEventListener("blur", commitInput);
+  minInput.addEventListener("keydown", function(e){
+    if(e.key === "Enter"){ commitInput(); minInput.blur(); }
+  });
+  $("minusBtn").addEventListener("click", function(){ commitInput(); setMinutes(minutes - 1); });
+  $("plusBtn").addEventListener("click", function(){ commitInput(); setMinutes(minutes + 1); });
+
+  /* ---------------- Drawer ---------------- */
+  var drawer = $("drawer"), scrim = $("scrim");
+  function openDrawer(){ drawer.classList.add("open"); scrim.classList.add("open"); drawer.setAttribute("aria-hidden","false"); }
+  function closeDrawer(){
+    drawer.classList.remove("open"); scrim.classList.remove("open"); drawer.setAttribute("aria-hidden","true");
+    if(!session.running){ stopSoundscape(0.6); setSoundStatus("Tap a sound to preview it here."); } // menu preview ends with the menu
+  }
+  $("menuBtn").addEventListener("click", openDrawer);
+  $("closeDrawer").addEventListener("click", closeDrawer);
+  scrim.addEventListener("click", closeDrawer);
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeDrawer(); });
+
+  var paceGroup = $("paceGroup");
+  var customEditor = $("customEditor");
+  var customDescEl = null;
+
+  function paceDesc(){
+    return pace.id === "custom" ? customDesc() : pace.desc;
+  }
+  /* The selected pace is always named under Start (and in the session),
+     so what will run — Box's holds included — is visible before and
+     during a sit, not only inside the menu. */
+  function renderPaceLabel(){
+    $("paceLabel").innerHTML = "<strong>" + pace.name + "</strong> · " + paceDesc();
+  }
+
+  function refreshCustomUI(){
+    ["in","holdIn","out","holdOut"].forEach(function(k){
+      $("cv-" + k).textContent = custom[k] + "s";
+    });
+    Array.prototype.forEach.call(customEditor.querySelectorAll(".mini-step"), function(btn){
+      var v = custom[btn.getAttribute("data-key")];
+      btn.disabled = btn.getAttribute("data-dir") === "-1" ? v <= 0 : v >= 12;
+    });
+    if(customDescEl) customDescEl.textContent = customDesc();
+    renderPaceLabel();
+  }
+  // First time Custom is picked, start from the pace already selected.
+  function deriveCustomFrom(phases){
+    var c = {in:0, holdIn:0, out:0, holdOut:0}, seenOut = false;
+    phases.forEach(function(ph){
+      if(ph[0] === "Breathe in") c.in = ph[1];
+      else if(ph[0] === "Breathe out"){ c.out = ph[1]; seenOut = true; }
+      else if(ph[0] === "Hold"){ if(seenOut) c.holdOut = ph[1]; else c.holdIn = ph[1]; }
+    });
+    custom = c;
+  }
+
+  PACES.concat([{id:"custom", name:"Custom", desc:customDesc()}]).forEach(function(p){
+    var b = document.createElement("button");
+    b.innerHTML = p.name + "<small>" + p.desc + "</small>";
+    if(p.id === "custom") customDescEl = b.querySelector("small");
+    b.setAttribute("data-pace-id", p.id);
+    b.setAttribute("aria-pressed", p.id === pace.id ? "true" : "false");
+    b.addEventListener("click", function(){
+      Array.prototype.forEach.call(paceGroup.children, function(c){ c.setAttribute("aria-pressed","false"); });
+      b.setAttribute("aria-pressed","true");
+      if(p.id === "custom"){
+        if(!customTouched && pace.id !== "custom") deriveCustomFrom(pace.phases);
+        pace = {id:"custom", name:"Custom", phases:customPhases()};
+        customEditor.hidden = false;
+        refreshCustomUI();
+      } else {
+        // Clone the preset's phases: the selection owns its copy, so
+        // nothing (custom editing included) can mutate a preset like
+        // Box's 4-4-4-4 out from under a later session.
+        pace = {id:p.id, name:p.name, desc:p.desc,
+                phases:p.phases.map(function(ph){ return [ph[0], ph[1]]; })};
+        customEditor.hidden = true;
+        renderPaceLabel();
+      }
+    });
+    paceGroup.appendChild(b);
+  });
+
+  Array.prototype.forEach.call(customEditor.querySelectorAll(".mini-step"), function(btn){
+    btn.addEventListener("click", function(){
+      var key = btn.getAttribute("data-key");
+      var next = Math.max(0, Math.min(12, custom[key] + Number(btn.getAttribute("data-dir"))));
+      var total = custom.in + custom.holdIn + custom.out + custom.holdOut - custom[key] + next;
+      if(next === custom[key] || total <= 0) return; // a cycle needs at least 1 second
+      custom[key] = next;
+      customTouched = true;
+      if(pace.id === "custom") pace.phases = customPhases();
+      refreshCustomUI();
+    });
+  });
+  refreshCustomUI();
+
+  $("hapticSwitch").addEventListener("click", function(){
+    hapticsOn = !hapticsOn;
+    this.setAttribute("aria-checked", hapticsOn ? "true" : "false");
+    if(hapticsOn) vibratePattern("Hold", 2); // sample hold ticks so the pace is clear
+    else cancelVibration();
+  });
+  // Preview buttons always play — they exist so the patterns can be felt
+  // and compared, even before the toggle is switched on.
+  Array.prototype.forEach.call(document.querySelectorAll("[data-haptic]"), function(btn){
+    btn.addEventListener("click", function(){
+      var name = btn.getAttribute("data-haptic");
+      vibratePattern(name, name === "Breathe in" ? 4 : name === "Hold" ? 4 : 6);
+    });
+  });
+
+  /* Sound picker: tapping an option previews it right in the menu. */
+  var SOUNDS = [
+    {id:"zen",     name:"Zen music",   desc:"Warm pads & soft bells, generated"},
+    {id:"beach",   name:"Beach waves", desc:"Real recording · Litchfield Beach"},
+    {id:"stream",  name:"Water stream",desc:"Real recording · trickling stream"},
+    {id:"rain",    name:"Rain",        desc:"Real recording · rainfall"},
+    {id:"silence", name:"Silence",     desc:"No background sound, just the bells"}
+  ];
+  var soundGroup = $("soundGroup");
+  SOUNDS.forEach(function(s){
+    var b = document.createElement("button");
+    b.innerHTML = s.name + "<small>" + s.desc + "</small>";
+    b.setAttribute("aria-pressed", s.id === soundMode ? "true" : "false");
+    b.addEventListener("click", function(){
+      Array.prototype.forEach.call(soundGroup.children, function(c){ c.setAttribute("aria-pressed","false"); });
+      b.setAttribute("aria-pressed","true");
+      soundMode = s.id;
+      if(!soundOn){ // picking a sound to preview turns sound back on
+        soundOn = true;
+        $("soundSwitch").setAttribute("aria-checked","true");
+      }
+      ensureAudio();
+      if(ctx && ctx.state === "suspended") ctx.resume();
+      applyVolume();
+      startSoundscape(soundMode, !session.running);
+      setSoundStatus(s.id === "silence" ? "Silence — only the opening and closing bells."
+        : s.id === "zen" ? "Previewing zen music…"
+        : "Loading the real recording…");
+    });
+    soundGroup.appendChild(b);
+  });
+  function setSoundStatus(text){ $("soundStatus").textContent = text; }
+
+  $("soundSwitch").addEventListener("click", function(){
+    soundOn = !soundOn;
+    this.setAttribute("aria-checked", soundOn ? "true" : "false");
+    applyVolume();
+  });
+  $("volSlider").addEventListener("input", function(e){
+    volume = Number(e.target.value) / 100;
+    applyVolume();
+  });
+  $("padSwitch").addEventListener("click", function(){
+    padUnderNature = !padUnderNature;
+    this.setAttribute("aria-checked", padUnderNature ? "true" : "false");
+    // If a nature preview is playing, restart it so the change is audible.
+    if(engine.bus && (soundMode === "beach" || soundMode === "stream" || soundMode === "rain")){
+      startSoundscape(soundMode, !session.running);
+    }
+  });
+
+  function renderHistory(){
+    var stats = streakStats();
+    $("streakNum").textContent = stats.current;
+    $("bestNum").textContent = stats.best;
+    $("returnsNum").textContent = store.returns;
+    $("todayLine").classList.toggle("done", stats.todayDone);
+    $("todayText").textContent = stats.todayDone
+      ? "Today done — nicely returned."
+      : "Today is open — a minute counts.";
+    // Last 7 days, oldest first, today last (gold ring).
+    var week = $("weekDots"); week.innerHTML = "";
+    var letters = ["S","M","T","W","T","F","S"];
+    for(var i = 6; i >= 0; i--){
+      var d = new Date(); d.setDate(d.getDate() - i);
+      var li = document.createElement("li");
+      if(store.days.indexOf(dayKey(d)) !== -1) li.className = "done";
+      if(i === 0) li.className = (li.className + " today").trim();
+      li.setAttribute("aria-label", d.toLocaleDateString([], {weekday:"long"}) +
+        (store.days.indexOf(dayKey(d)) !== -1 ? ", done" : ", not yet"));
+      var dot = document.createElement("span"); dot.className = "d";
+      var w = document.createElement("span"); w.className = "w"; w.textContent = letters[d.getDay()];
+      li.appendChild(dot); li.appendChild(w); week.appendChild(li);
+    }
+    var ul = $("history"); ul.innerHTML = "";
+    $("historyEmpty").style.display = store.history.length ? "none" : "";
+    store.history.slice(-5).reverse().forEach(function(h){
+      var li = document.createElement("li");
+      var left = document.createElement("span");
+      left.textContent = h.mins + " min" + (h.partly ? " · partly" : "");
+      if(h.partly) left.className = "tag";
+      var right = document.createElement("span");
+      right.className = "when"; right.textContent = h.when;
+      li.appendChild(left); li.appendChild(right); ul.appendChild(li);
+    });
+    if(store.history.length){
+      var last = store.history[store.history.length - 1];
+      $("lastSession").textContent = "Last session: " + last.mins + " min · " + last.when + (last.partly ? " (partly)" : "");
+    }
+  }
+
+  /* ---------------- Audio: zen pads + real nature recordings ----------------
+     Zen is generated: slow detuned pad chords through a lowpass filter and
+     a generated-impulse convolver reverb, a gentle sub root, and very
+     sparse soft pentatonic bells. Beach / stream / rain are REAL field
+     recordings (public domain / CC0, Wikimedia Commons — credits in the
+     menu), fetched, decoded and crossfade-looped; if a recording cannot
+     load, filtered-noise nature is generated instead so a session never
+     goes silent by accident. */
+  var ctx = null, master = null, verb = null, rootHz = 174.61;
+  var ROOTS = [164.81, 174.61, 196]; // E3 F3 G3 — a new root each session
+  /* Loudness normalization — every soundscape is trimmed to the same
+     perceived loudness at the bus, TARGET -28.6 LUFS integrated
+     (BS.1770, measured 2026-12-25), before the user's volume slider:
+       Zen music (generated, rendered & measured): -28.7 LUFS -> trim 1.00
+       Beach  recording raw: -25.0 LUFS, TP -1.2 -> gain 0.664 (-3.6 dB)
+       Stream recording raw: -27.3 LUFS, TP -6.1 -> gain 0.858 (-1.3 dB)
+       Rain   recording raw: -38.9 LUFS, TP -24.2 -> gain 3.262 (+10.3 dB)
+     (Rain was ~16 dB under the others at the old gains; beach/stream
+     sat ~1.6 dB under zen.) Post-trim all four measure -28.6 LUFS and
+     true peaks stay <= -4.8 dBFS even at 100% volume. The generated
+     fallback below is trimmed to the same target. Switching previews
+     crossfades equal-power, so there is no volume jump. */
+  var NATURE = {
+    beach:  { gain:0.664, url:"https://upload.wikimedia.org/wikipedia/commons/transcoded/0/04/Beach_sounds_South_Carolina.ogg/Beach_sounds_South_Carolina.ogg.mp3" },
+    stream: { gain:0.858, url:"https://upload.wikimedia.org/wikipedia/commons/transcoded/8/84/Swale.ogg/Swale.ogg.mp3" },
+    rain:   { gain:3.262, url:"https://upload.wikimedia.org/wikipedia/commons/transcoded/0/0e/Rain_%281%29.ogg/Rain_%281%29.ogg.mp3" }
+  };
+  var PAD_DUCK = 0.96; // nature trim when the zen pad plays under it (-0.36 dB, offsets the pad's added power)
+  var engine = { bus:null, timers:[], sources:[], mode:null, preview:false };
+  var soundscapeToken = 0;
+  var bufferCache = {};
+
+  function ensureAudio(){
+    if(ctx) return;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return;
+    ctx = new AC();
+    master = ctx.createGain();
+    master.gain.value = soundOn ? volume : 0;
+    // Limiter safety only: sources are already loudness-matched and peak
+    // <= -4.8 dBFS at full volume, so this never touches normal material
+    // (a program compressor would squash beach swells differently from
+    // steady rain and undo the matching). It only catches a bell landing
+    // exactly on a wave peak at 100% volume.
+    var comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -3; comp.knee.value = 0; comp.ratio.value = 20;
+    comp.attack.value = 0.002; comp.release.value = 0.25;
+    master.connect(comp); comp.connect(ctx.destination);
+
+    // Reverb: convolver with a generated stereo impulse (soft noise decay).
+    verb = ctx.createConvolver();
+    var len = Math.floor(ctx.sampleRate * 3.4);
+    var impulse = ctx.createBuffer(2, len, ctx.sampleRate);
+    for(var ch = 0; ch < 2; ch++){
+      var data = impulse.getChannelData(ch);
+      for(var i = 0; i < len; i++){
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.9);
+      }
+    }
+    verb.buffer = impulse;
+    var verbGain = ctx.createGain(); verbGain.gain.value = 0.55;
+    verb.connect(verbGain); verbGain.connect(master);
+  }
+  function applyVolume(){
+    if(master && ctx) master.gain.setTargetAtTime(soundOn ? volume : 0, ctx.currentTime, 0.12);
+  }
+  function engineTimer(fn, ms){
+    var id = setTimeout(fn, ms);
+    engine.timers.push(id);
+    return id;
+  }
+  function trackSource(src){ engine.sources.push(src); return src; }
+  /* Equal-power (sin/cos) fade curves: two uncorrelated soundscapes
+     crossfading with these keep constant total power, where linear
+     fades dip ~3 dB in the middle. */
+  function fadeCurve(from, to, kind){
+    var n = 33, curve = new Float32Array(n);
+    for(var i = 0; i < n; i++){
+      var k = i / (n - 1);
+      var shape = kind === "in" ? Math.sin(k * Math.PI / 2) : Math.cos(k * Math.PI / 2);
+      curve[i] = from + (to - from) * shape;
+    }
+    return curve;
+  }
+  function sendToVerb(node, amount){
+    if(!verb) return;
+    var g = ctx.createGain(); g.gain.value = amount;
+    node.connect(g); g.connect(verb);
+  }
+
+  function bell(freq, when, gainVal, decay){
+    if(!ctx) return;
+    var t = when || ctx.currentTime;
+    var out = ctx.createGain(); out.gain.value = 1;
+    out.connect(master); sendToVerb(out, 0.8);
+    // Soft bell: sine fundamental + quiet inharmonic partials, long decay,
+    // gentle attack so nothing ever "plucks".
+    [[1,1],[2.02,0.42],[2.74,0.22],[3.76,0.10]].forEach(function(p){
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o.frequency.value = freq * p[0];
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(gainVal * p[1], t + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + decay * (p[0] === 1 ? 1 : 0.5));
+      o.connect(g); g.connect(out);
+      o.start(t); o.stop(t + decay + 0.2);
+    });
+  }
+
+  /* Warm pad: open, third-less chords drifting every ~18-24s. Each note is
+     two detuned triangles through a lowpass, swelling in over seconds and
+     overlapping the next chord so there is never an edge. */
+  var CHORDS = [[0,7,14,19],[-3,4,9,14],[5,12,16,21],[7,14,19,24],[-5,2,7,12],[0,7,12,19]];
+  function startPad(bus, level){
+    var chordIdx = Math.floor(Math.random() * CHORDS.length);
+    var first = true;
+    function scheduleChord(){
+      if(engine.bus !== bus || !ctx) return;
+      var t = ctx.currentTime;
+      var dur = 20 + Math.random() * 6;               // chord life, seconds
+      var attack = first ? 3 : 8;                     // first chord arrives sooner (preview)
+      first = false;
+      var lp = ctx.createBiquadFilter(); lp.type = "lowpass";
+      lp.frequency.value = 780; lp.Q.value = 0.4;
+      var chordGain = ctx.createGain(); chordGain.gain.value = 1;
+      lp.connect(chordGain); chordGain.connect(bus); sendToVerb(chordGain, 0.65);
+      CHORDS[chordIdx % CHORDS.length].forEach(function(semi, i){
+        var freq = rootHz * Math.pow(2, semi / 12);
+        var peak = level * (i === 0 ? 0.055 : 0.034 - i * 0.005);
+        [-5, 5].forEach(function(cents){
+          var o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = "triangle"; o.frequency.value = freq; o.detune.value = cents;
+          g.gain.setValueAtTime(0, t);
+          g.gain.linearRampToValueAtTime(peak / 2, t + attack);
+          g.gain.setValueAtTime(peak / 2, t + dur - 9);
+          g.gain.linearRampToValueAtTime(0, t + dur);
+          o.connect(g); g.connect(lp);
+          trackSource(o); o.start(t); o.stop(t + dur + 0.2);
+        });
+      });
+      chordIdx++;
+      engineTimer(scheduleChord, (dur - 9) * 1000);   // next chord overlaps the release
+    }
+    scheduleChord();
+  }
+  function startSub(bus){
+    // Gentle sub root under the pads, slowly breathing in level.
+    var o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
+    o.type = "sine"; o.frequency.value = rootHz / 2;
+    lp.type = "lowpass"; lp.frequency.value = 240;
+    g.gain.value = 0.028;
+    var lfo = ctx.createOscillator(), lfoGain = ctx.createGain();
+    lfo.frequency.value = 0.05; lfoGain.gain.value = 0.010;
+    lfo.connect(lfoGain); lfoGain.connect(g.gain);
+    o.connect(lp); lp.connect(g); g.connect(bus);
+    trackSource(o); trackSource(lfo); o.start(); lfo.start();
+  }
+  function scheduleBells(bus){
+    // Very sparse pentatonic bells — one every ~9-18s, always consonant.
+    var PENTA = [0,2,4,7,9,12,14,16,19];
+    function next(){
+      if(engine.bus !== bus || !ctx) return;
+      if(!session.paused){
+        var semi = PENTA[Math.floor(Math.random() * PENTA.length)];
+        bell(rootHz * 2 * Math.pow(2, semi / 12), ctx.currentTime, 0.032, 12);
+      }
+      engineTimer(next, 9000 + Math.random() * 9000);
+    }
+    engineTimer(next, 6000 + Math.random() * 4000);
+  }
+
+  /* Real recording, crossfade-looped: the next copy fades in over the
+     tail of the current one, so the loop point is inaudible. */
+  function loadNatureBuffer(mode){
+    if(bufferCache[mode]) return bufferCache[mode];
+    bufferCache[mode] = fetch(NATURE[mode].url)
+      .then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.arrayBuffer(); })
+      .then(function(ab){ return ctx.decodeAudioData(ab); })
+      .catch(function(err){ delete bufferCache[mode]; throw err; });
+    return bufferCache[mode];
+  }
+  function playRealLoop(buffer, bus, level){
+    var D = buffer.duration;
+    var X = Math.min(4, D / 4);                       // crossfade seconds
+    var nextStart = ctx.currentTime + 0.05;
+    var first = true;
+    function scheduleOne(start){
+      var src = ctx.createBufferSource(); src.buffer = buffer;
+      var g = ctx.createGain();
+      var fadeIn = first ? 0.9 : X; first = false;
+      g.gain.setValueCurveAtTime(fadeCurve(0, level, "in"), start, fadeIn);
+      g.gain.setValueAtTime(level, Math.max(start + fadeIn, start + D - X));
+      g.gain.setValueCurveAtTime(fadeCurve(level, 0, "out"), start + D - X, X);
+      src.connect(g); g.connect(bus);
+      trackSource(src); src.start(start); src.stop(start + D + 0.1);
+    }
+    scheduleOne(nextStart); nextStart += D - X;
+    var iv = setInterval(function(){
+      if(engine.bus !== bus){ clearInterval(iv); return; }
+      while(nextStart < ctx.currentTime + 1.5){
+        scheduleOne(nextStart); nextStart += D - X;
+      }
+    }, 400);
+    engine.timers.push(iv);
+  }
+
+  /* Fallback only, if a recording cannot load: filtered-noise nature. */
+  function startGeneratedNature(mode, bus){
+    var len = ctx.sampleRate * 3;
+    var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    var data = buf.getChannelData(0), last = 0;
+    for(var i = 0; i < len; i++){                     // pinkish noise
+      var white = Math.random() * 2 - 1;
+      last = last * 0.94 + white * 0.06;
+      data[i] = last * 3.2;
+    }
+    var src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+    var g = ctx.createGain();
+    var node = src;
+    function filter(type, freq, q){
+      var f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q || 0.6;
+      node.connect(f); node = f; return f;
+    }
+    function lfo(rate, depth, param){
+      var o = ctx.createOscillator(), og = ctx.createGain();
+      o.frequency.value = rate; og.gain.value = depth;
+      o.connect(og); og.connect(param); trackSource(o); o.start();
+    }
+    // Base gains trimmed to the same -28.6 LUFS target as the recordings
+    // (rendered & measured), so the fallback never jumps in volume either.
+    if(mode === "beach"){                             // slow swell of surf
+      filter("lowpass", 520);
+      g.gain.value = 0.136; lfo(0.07, 0.085, g.gain);
+    } else if(mode === "stream"){                     // bubbling band
+      var bp = filter("bandpass", 950, 0.55);
+      filter("lowpass", 3200);
+      g.gain.value = 0.133; lfo(0.23, 320, bp.frequency); lfo(0.11, 0.042, g.gain);
+    } else {                                          // rain: soft steady hiss
+      filter("highpass", 900); filter("lowpass", 5600);
+      g.gain.value = 0.153; lfo(0.05, 0.037, g.gain);
+    }
+    node.connect(g); g.connect(bus);
+    trackSource(src); src.start();
+  }
+
+  function startSoundscape(mode, preview){
+    ensureAudio();
+    if(!ctx) return;
+    if(ctx.state === "suspended" && !session.paused) ctx.resume();
+    stopSoundscape(0.7);
+    var token = ++soundscapeToken;
+    engine.mode = mode; engine.preview = !!preview;
+    if(mode === "silence") return;
+    var bus = ctx.createGain();
+    bus.gain.setValueCurveAtTime(fadeCurve(0, 1, "in"), ctx.currentTime, preview ? 0.6 : 1.4);
+    bus.connect(master);
+    engine.bus = bus;
+    rootHz = ROOTS[Math.floor(Math.random() * ROOTS.length)];
+
+    if(mode === "zen"){
+      startPad(bus, 1); startSub(bus); scheduleBells(bus);
+      if(preview) setSoundStatus("Previewing zen music — warm pads and soft bells.");
+      return;
+    }
+    // Nature: real recording first, generated fallback if it cannot load.
+    if(padUnderNature) startPad(bus, 0.38);
+    loadNatureBuffer(mode).then(function(buffer){
+      if(token !== soundscapeToken || engine.bus !== bus) return; // superseded
+      playRealLoop(buffer, bus, NATURE[mode].gain * (padUnderNature ? PAD_DUCK : 1));
+      if(preview) setSoundStatus("Previewing the real recording.");
+    }).catch(function(){
+      if(token !== soundscapeToken || engine.bus !== bus) return;
+      startGeneratedNature(mode, bus);
+      setSoundStatus("The recording couldn't load, so a generated version is playing instead.");
+    });
+  }
+  function stopSoundscape(fadeSec){
+    soundscapeToken++;
+    engine.timers.forEach(function(id){ clearTimeout(id); clearInterval(id); });
+    engine.timers = [];
+    var bus = engine.bus, sources = engine.sources;
+    engine.bus = null; engine.sources = []; engine.mode = null; engine.preview = false;
+    if(!bus || !ctx) return;
+    var t = ctx.currentTime, fade = fadeSec == null ? 0.8 : fadeSec;
+    try{
+      var cur = bus.gain.value;
+      bus.gain.cancelScheduledValues(t);
+      bus.gain.setValueCurveAtTime(fadeCurve(cur, 0, "out"), t, fade);
+    }catch(e){}
+    setTimeout(function(){
+      sources.forEach(function(src){ try{ src.stop(); }catch(e){} });
+      try{ bus.disconnect(); }catch(e){}
+    }, fade * 1000 + 150);
+  }
+
+  /* ---------------- Session / timer ---------------- */
+  var session = { running:false, paused:false, totalMs:0, elapsedMs:0, lastTick:0, raf:0,
+                  phases:null, paceName:"", paceDesc:"" };
+  var CIRC = 2 * Math.PI * 94;
+  var ring = $("ringProg");
+  ring.style.strokeDasharray = CIRC;
+  ring.style.strokeDashoffset = CIRC;
+
+  function show(id){
+    ["home","session","done"].forEach(function(s){ $(s).classList.toggle("active", s === id); });
+    $("menuBtn").style.visibility = id === "session" ? "hidden" : "visible";
+  }
+  function fmt(ms){
+    var s = Math.max(0, Math.ceil(ms / 1000));
+    return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2);
+  }
+
+  /* THE breath clock. Phase text, ball size and haptics are all read
+     from this one function of session.elapsedMs, in the same frame, so
+     they cannot drift apart:
+       Breathe in  — ball enlarges small -> large for the whole phase
+       Hold        — ball stays exactly large (after in) or small (after out)
+       Breathe out — ball shrinks large -> small for the whole phase
+     Fullness is fixed by phase kind, not carried over, so even a custom
+     pattern with a 0-second phase still enlarges on every "Breathe in"
+     and shrinks on every "Breathe out" (a 0-second phase is an instant
+     fill/empty at the boundary, which is what 0 seconds means). */
+  function breathState(elapsedMs){
+    var seenOut = false, phases = [];
+    // A running session breathes from the phases snapshotted at Start,
+    // so the selected pace (Box's holds included) is exactly what runs
+    // for the whole sit, whatever is tapped afterwards.
+    (session.phases || pace.phases).forEach(function(p){
+      var name = p[0], dur = p[1], from, to;
+      if(name === "Breathe in"){ from = 0; to = 1; }
+      else if(name === "Breathe out"){ from = 1; to = 0; seenOut = true; }
+      else { from = to = seenOut ? 0 : 1; } // Hold: large before out, small after
+      if(dur > 0) phases.push({ name:name, dur:dur, from:from, to:to });
+    });
+    if(!phases.length){
+      return { name:"Hold", index:-1, cycleIdx:0, progress:0, dur:4, remain:4,
+               full:0.5, scale:0.72 + 0.42 * 0.5 };
+    }
+    var cycle = phases.reduce(function(a, p){ return a + p.dur; }, 0);
+    var tSec = elapsedMs / 1000;
+    var cycleIdx = Math.floor(tSec / cycle);
+    var t = tSec - cycleIdx * cycle, acc = 0;
+    for(var i = 0; i < phases.length; i++){
+      var ph = phases[i];
+      if(t < acc + ph.dur || i === phases.length - 1){
+        var k = Math.max(0, Math.min(1, (t - acc) / ph.dur)); // 0..1 within phase
+        // Mostly linear, lightly smoothed: the ball visibly moves for the
+        // entire in/out phase (a pure cosine ease looks like a hold at
+        // both ends) and stops dead the moment a Hold begins.
+        var ease = 0.7 * k + 0.3 * (0.5 - 0.5 * Math.cos(k * Math.PI));
+        var full = ph.from + (ph.to - ph.from) * ease;
+        return { name:ph.name, index:i, cycleIdx:cycleIdx, progress:k,
+                 dur:ph.dur, remain:acc + ph.dur - t,
+                 full:full, scale:0.72 + 0.42 * full };
+      }
+      acc += ph.dur;
+    }
+  }
+
+  var breathEl = $("breath"), haloEl = $("halo"), phaseEl = $("phase");
+  function renderBreath(b){
+    breathEl.style.transform = "scale(" + b.scale.toFixed(3) + ")";
+    haloEl.style.transform = "scale(" + (b.scale * 1.12).toFixed(3) + ")";
+    haloEl.style.opacity = (0.25 + 0.55 * b.full).toFixed(2);
+    if(!session.paused) phaseEl.textContent = b.name; // same frame, same clock
+  }
+
+  var lastPhaseKey = null;
+  function tick(now){
+    if(!session.running) return;
+    if(!session.paused){
+      session.elapsedMs += now - session.lastTick;
+    }
+    session.lastTick = now;
+
+    var remain = session.totalMs - session.elapsedMs;
+    if(remain <= 0){ finishSession(false); return; }
+
+    $("countdown").textContent = fmt(remain);
+    ring.style.strokeDashoffset = CIRC * (1 - session.elapsedMs / session.totalMs);
+
+    // One snapshot of the breath clock drives text, ball and haptics.
+    var b = breathState(session.elapsedMs);
+    renderBreath(b);
+    // Key includes the cycle count so even a one-phase custom pattern
+    // (e.g. inhale only) re-fires its haptics every cycle. The pattern
+    // starts at b.progress, so resuming mid-phase feels like the ball
+    // looks, and it ends exactly when the phase (and ball) turns.
+    var phaseKey = b.cycleIdx + ":" + b.index;
+    if(phaseKey !== lastPhaseKey){
+      lastPhaseKey = phaseKey;
+      if(!session.paused) vibratePhase(b.name, b.dur, b.progress);
+    }
+
+    session.raf = requestAnimationFrame(tick);
+  }
+
+  function startSession(){
+    session.totalMs = minutes * 60 * 1000;
+    session.elapsedMs = 0;
+    session.running = true;
+    session.paused = false;
+    session.phases = pace.phases.map(function(ph){ return [ph[0], ph[1]]; });
+    session.paceName = pace.name;
+    session.paceDesc = paceDesc();
+    $("sessionPace").innerHTML = "<strong>" + session.paceName + "</strong> · " + session.paceDesc;
+    lastPhaseKey = null;
+    setPauseUI(false);
+    $("countdown").textContent = fmt(session.totalMs);
+    ring.style.strokeDashoffset = CIRC;
+    renderBreath(breathState(0)); // text + ball correct from the first frame
+    show("session");
+    ensureAudio();
+    if(ctx && ctx.state === "suspended") ctx.resume();
+    applyVolume();
+    startSoundscape(soundMode, false);
+    if(ctx) bell(rootHz * 2, ctx.currentTime + 0.1, 0.11, 10); // opening bell
+    session.lastTick = performance.now();
+    cancelAnimationFrame(session.raf);
+    session.raf = requestAnimationFrame(tick);
+  }
+
+  function setPauseUI(paused){
+    $("pauseLbl").textContent = paused ? "Resume" : "Pause";
+    $("pauseIcon").innerHTML = paused
+      ? '<path d="M7 4.5v15l13-7.5z"/>'
+      : '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';
+    if(paused) phaseEl.textContent = "Paused";
+    else lastPhaseKey = null; // force phase label + haptics refresh on resume
+  }
+
+  $("pauseBtn").addEventListener("click", function(){
+    if(!session.running) return;
+    session.paused = !session.paused;
+    setPauseUI(session.paused);
+    if(session.paused) cancelVibration();
+    if(ctx){
+      // Suspending freezes pads, bells and the recording loop in place;
+      // their schedulers are clock-based, so resume picks up seamlessly.
+      if(session.paused) ctx.suspend();
+      else ctx.resume();
+    }
+  });
+
+  $("endBtn").addEventListener("click", function(){
+    if(!session.running) return;
+    finishSession(true);
+  });
+
+  function finishSession(endedEarly){
+    var elapsedMin = session.elapsedMs / 60000;
+    session.running = false;
+    cancelAnimationFrame(session.raf);
+    var counted = !endedEarly || elapsedMin >= 1;
+
+    cancelVibration();
+    stopSoundscape(counted ? 2.4 : 0.8);
+    if(counted && ctx){
+      if(ctx.state === "suspended") ctx.resume();
+      bell(rootHz * 2, ctx.currentTime + 0.1, 0.11, 11);   // closing bells
+      bell(rootHz * 3, ctx.currentTime + 1.8, 0.05, 9);
+    }
+
+    if(counted){
+      store.returns += 1;
+      var satMin = Math.max(1, Math.round(elapsedMin));
+      var today = dayKey();
+      if(store.days.indexOf(today) === -1) store.days.push(today);
+      store.history.push({
+        mins: endedEarly ? satMin : minutes,
+        partly: endedEarly,
+        date: today,
+        when: new Date().toLocaleTimeString([], {hour:"numeric", minute:"2-digit"})
+      });
+      store.history = store.history.slice(-30);
+      saveStore();
+      renderHistory();
+      $("doneTitle").textContent = endedEarly ? "That counts" : "Well done";
+      $("doneText").textContent = endedEarly
+        ? satMin + (satMin === 1 ? " minute" : " minutes") + " of calm. Returning is the practice."
+        : minutes + (minutes === 1 ? " minute" : " minutes") + " of calm.";
+      show("done");
+      confetti(endedEarly ? 26 : 54);
+    } else {
+      show("home"); // under a minute: quietly back, no guilt
+    }
+  }
+
+  function confetti(n){
+    if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var box = $("confetti"), colors = ["#2dd4bf","#38bdf8","#fbbf24","#fb7185","#a7f3ea"];
+    box.innerHTML = "";
+    for(var i = 0; i < n; i++){
+      var p = document.createElement("i");
+      p.style.left = Math.random() * 100 + "vw";
+      p.style.background = colors[i % colors.length];
+      p.style.animationDuration = (2.2 + Math.random() * 1.8) + "s";
+      p.style.animationDelay = (Math.random() * 0.5) + "s";
+      p.style.transform = "rotate(" + Math.random() * 360 + "deg)";
+      box.appendChild(p);
+    }
+    setTimeout(function(){ box.innerHTML = ""; }, 4800);
+  }
+
+  $("startBtn").addEventListener("click", function(){ commitInput(); startSession(); });
+  $("againBtn").addEventListener("click", startSession);
+  $("homeBtn").addEventListener("click", function(){ show("home"); });
+
+  setMinutes(5);
+  renderHistory();
+})();
+</script>
+</body>
+</html>
