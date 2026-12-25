@@ -1191,7 +1191,7 @@
     session.raf = requestAnimationFrame(tick);
   }
 
-  function startSession(){
+  function startSession(){window.trackApp&&trackApp("session_start",{minutes:minutes});
     session.totalMs = minutes * 60 * 1000;
     session.elapsedMs = 0;
     session.running = true;
@@ -1243,7 +1243,7 @@
     finishSession(true);
   });
 
-  function finishSession(endedEarly){
+  function finishSession(endedEarly){window.trackApp&&trackApp("session_complete",{ended_early:!!endedEarly,minutes:Math.round(session.elapsedMs/60000)});
     var elapsedMin = session.elapsedMs / 60000;
     session.running = false;
     cancelAnimationFrame(session.raf);
@@ -1306,5 +1306,5 @@
   renderHistory();
 })();
 </script>
-<script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))}</script></body>
+<script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))}</script><script src="/analytics.js" data-app="meditation" defer></script></body>
 </html>
