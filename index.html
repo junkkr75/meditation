@@ -385,6 +385,15 @@
   <h3>How it works</h3>
   <p class="howto">Choose your minutes and press Start. Follow the circle and the words together — it grows while it says Breathe in, rests still on Hold, and softens while it says Breathe out. A bell opens and closes each session, with your chosen sound in between: generated zen pads and bells, a real beach, stream or rain recording, or silence. All sounds play at the same matched volume, so switching never jumps. Ending early after a minute still counts, and any counted session marks today on your streak. Under Breathing pace, Custom lets you set each part — in, hold, out, hold — from 0 to 12 seconds. Breath vibration ticks with the breath: four times a second while you breathe in or out, once a second on a hold, so you can follow with your eyes closed.</p>
 
+  <h3>Install</h3>
+  <div id="installWrap">
+    <button class="ctl ghost share-btn" id="installBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7.5 11 12 15.5 16.5 11"/><path d="M5 19h14"/></svg>
+      Install app
+    </button>
+    <p class="hint-line" id="installHint">Add Meditation to your home screen — opens full-screen like a native app.</p>
+  </div>
+
   <h3>Share</h3>
   <button class="ctl ghost share-btn" id="shareBtn">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="M7.5 8 12 3.5 16.5 8"/><path d="M5 13v6a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6"/></svg>
@@ -611,6 +620,49 @@
       });
     } else copyShareLink();
   });
+
+  /* Install: capture Chrome's beforeinstallprompt so the menu button
+     can trigger the native install dialog. If the prompt is not
+     available (in-app browser, iPhone, already dismissed), the button
+     stays visible and explains how to install manually. Hidden when
+     already running as the installed app. */
+  var deferredInstall = null;
+  var installWrap = $("installWrap"), installBtn = $("installBtn"), installHint = $("installHint");
+  function isStandalone(){
+    return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+           window.navigator.standalone === true;
+  }
+  function renderInstall(){
+    if(isStandalone()){ installWrap.style.display = "none"; return; }
+    installWrap.style.display = "";
+    installHint.textContent = deferredInstall
+      ? "Add Meditation to your home screen — opens full-screen like a native app."
+      : "To install: open meditation-sooty.vercel.app in Chrome, tap the ⋮ menu, then Install app / Add to Home screen. On iPhone: Share → Add to Home Screen.";
+  }
+  window.addEventListener("beforeinstallprompt", function(e){
+    e.preventDefault();
+    deferredInstall = e;
+    renderInstall();
+  });
+  window.addEventListener("appinstalled", function(){
+    deferredInstall = null;
+    installWrap.style.display = "none";
+    showToast("Meditation installed");
+  });
+  installBtn.addEventListener("click", function(){
+    if(deferredInstall){
+      var promptEvent = deferredInstall;
+      deferredInstall = null;
+      promptEvent.prompt();
+      if(promptEvent.userChoice){
+        promptEvent.userChoice.then(function(){ renderInstall(); }).catch(function(){ renderInstall(); });
+      }
+    } else {
+      showToast("Open in Chrome → ⋮ → Install app");
+      installHint.textContent = "To install: open meditation-sooty.vercel.app in Chrome, tap the ⋮ menu, then Install app / Add to Home screen. On iPhone: Share → Add to Home Screen.";
+    }
+  });
+  renderInstall();
 
   var paceGroup = $("paceGroup");
   var customEditor = $("customEditor");

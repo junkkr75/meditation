@@ -34,5 +34,17 @@
       "type": "image/svg+xml",
       "purpose": "any"
     }
-  ]
+  ],
+  "screenshots": [
+    {
+      "src": "/og-image.png",
+      "sizes": "1200x630",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Meditation — a few quiet minutes to breathe"
+    }
+  ],
+  "categories": ["health", "lifestyle"],
+  "lang": "en",
+  "dir": "ltr"
 }
